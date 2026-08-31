@@ -22,13 +22,18 @@ export class Histogram{
                 counter += 1;
             }
         }
+
+        if(counter === 0){
+            console.warn("Histogram.train: no seeds of this class were drawn.");
+        }
         
+        // Add-one (Laplace) smoothing: each bin starts at 1, so the total
+        // mass is counter + data.length, not counter. Dividing by counter
+        // alone lets a bin exceed 1, and -log() of that is negative --
+        // not a valid edge capacity.
+        const total = counter + this.data.length;
         for(let i = 0; i < this.data.length; i++){
-            this.data[i] = this.data[i] / counter;
-            if(this.data[i] > 0.15){
-                console.log("This is the bin value i " + i + " " + this.data[i]);
-            }
-            
+            this.data[i] = this.data[i] / total;
         }
     }
 
