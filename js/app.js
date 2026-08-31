@@ -1,3 +1,122 @@
+
+/
+Claude hat die Antwort abgeschlossen
+
+Dachte 22 s nach
+Dachte 22 s nach
+Let me be more precise, since "banding" was closer to a guess than a derivation. Let me actually work out what happens.
+
+
+Hat einen Befehl ausgeführt
+Hat einen Befehl ausgeführt
+My commit message was vague, and "banding" was a guess. Here's what actually happens.
+
+The guard exists because a pixel in the last column has no right neighbour, and a pixel in the last row has no bottom neighbour. Adding those edges anyway would link pixels that aren't adjacent. col is what detects the last column.
+
+Landscape images (W > H), e.g. 300×150. Since p % H never exceeds H-1 = 149, and the test is col < 299, the column condition is always true. The guard collapses to row < H-1 and stops filtering columns entirely.
+
+So every last-column pixel gets a right-neighbour edge. Its "right neighbour" at index p+1 is the first pixel of the next row, on the opposite side of the image. You get 149 edges stitching the right edge of the picture to the left edge, one per row. The smoothness term now says those pixel pairs should have the same label. A cut that ought to stop at the image border can leak across it.
+
+Portrait images (W < H), e.g. 300×400. Worse. p % H cycles with period 400 while rows are 300 wide, so the offset shifts by 100 each row. 30,000 pixels — a quarter of the image — fail the guard despite being interior, and receive no n-links at all. Since the guard covers both the right and bottom edge additions, those pixels lose their entire smoothness term and are decided by the histogram alone. Row 1 loses columns 0–99, row 2 loses 101, row 3 loses 100, and the affected block slides across as you descend. Plus 200 wraparound edges on top.
+
+Square images. Zero errors, which is why this survived.
+
+So: leakage across the left/right border on landscape, and large drifting patches of unregularised pixels on portrait. Speckle and border bleed rather than clean bands.
+
+Revised commit message:
+
+Fix column index in n-link neighbour guard
+
+Column was computed as (p % canvas.height) instead of
+(p % canvas.width). In a row-major buffer the column is the
+remainder modulo the width; using height only coincides on
+square images.
+
+The value feeds the `col < width - 1` guard controlling which
+pixels receive right and bottom n-links. When width > height
+the test is vacuously true, so last-column pixels gain a right
+edge to the first pixel of the next row -- wrapping the
+smoothness term across the image border. When width < height
+the offset drifts one row to the next, leaving large interior
+regions with no n-links at all and decided solely by the
+region term.
+While you're in that block, there's a smaller pre-existing bug worth a separate commit. The guard ANDs both conditions:
+
+js
+if (row < imgCanvas.height - 1 && col < imgCanvas.width - 1){
+    // adds right links AND bottom links
+But the two links have different validity conditions. The last column has no right neighbour yet does have a bottom one; the last row is the reverse. As written, the last column loses its bottom links and the last row loses its right links. It should be:
+
+js
+if (col < imgCanvas.width - 1) { /* right links */ }
+if (row < imgCanvas.height - 1) { /* bottom links */ }
+A one-pixel border effect, much smaller than the modulo bug, but it's the same three lines of code.
+
+ok so how should I proceed. Separate commit messages?
+
+Yes, separate commits. The two bugs are logically distinct — one is a wrong variable, the other is a wrong condition shape — and if the border fix turns out to look worse you want to revert it alone.
+
+Order for the whole thing:
+
+Commit 0 — the code exactly as it is now, before any fix. Then push and get Pages live. That's your rollback point and your CV link.
+
+Commit 1 — the modulo fix. Already patched in the app.js I gave you, message above.
+
+Commit 2 — the border guard split. Different three lines, needs its own patch.
+
+Commit 3 — the redundant script tags in index.html.
+
+Commit 4 — the histogram normalisation. Riskiest, changes output values, do it last so everything before it is already banked.
+
+Commits 1 and 2 touch the same block of app.js, so take commit 1 as-is first, then let me generate commit 2 on top rather than trying to merge them yourself.
+
+One practical note on the branch: since these are sequential and each builds on the last, work on one branch and merge once at the end. Four branches for four commits would be genuine ceremony.
+
+Want commit 2 now?
+
+yes now let's proceed with commit 2
+
+
+6 Befehle ausgeführt, datei lesen
+6 Befehle ausgeführt, datei lesen
+This app.js has commit 1 and commit 2 both applied. Commit 1 is already in your branch, so git diff will show only the guard change.
+
+The one combined if is now two independent ones. The right-neighbour work only runs when there's a column to the right; the bottom-neighbour work only when there's a row below. I also introduced const p = i / 4 since rIndex / 4 was being recomputed four times to mean the same thing.
+
+Checked the edge counts against what a complete 4-neighbour lattice should have. On 300×150, correct is 44,850 right links and 44,700 bottom. The old guard produced 44,551 of each, short by 299 right links (the entire last row) and 149 bottom links (the entire last column). The split guard hits both numbers exactly, on every aspect ratio including square.
+
+So this is the fix the square-image case also needed — commit 1 left it untouched but this one doesn't.
+
+Split the combined n-link guard into per-direction guards
+
+Right and bottom n-links were both gated on
+`row < height-1 && col < width-1`, but they have different
+validity conditions: a pixel in the last column still has a
+neighbour below, and a pixel in the last row still has one to
+the right.
+
+ANDing the two conditions dropped every bottom link along the
+last column and every right link along the last row, leaving
+the two outer borders under-regularised. Guard each direction
+on its own condition. On a 300x150 image this restores 299
+right links and 149 bottom links, giving the complete
+4-neighbour lattice.
+
+Also hoist the repeated `rIndex / 4` into a local `p`.
+Reload and test. The change is confined to a one-pixel border, so expect it to be subtle — mainly the outer edge of the cut behaving less erratically. Don't worry if you can't see a difference; the edge-count check is the real verification.
+
+Say when, and commit 3 is the index.html script tags.
+
+
+App
+JS 
+
+Möchtest du benachrichtigt werden, wenn Claude antwortet?
+Nachricht schreiben…
+
+
+Claude ist eine KI und kann Fehler machen. Bitte überprüfe Antworten sorgfältig.
+App · JS
 import { ImgReader } from "./ImgReader.js";
 import { EColor } from "./Enums/EColors.js";
 import { FlowEdge } from "./FlowEdge.js";
@@ -404,42 +523,40 @@ const onSegmentImg = (event) => {
     graph.addEdge(new FlowEdge(Math.floor(i/4), T, tWeightBackground));
     let row = Math.floor( (i/4) / imgCanvas.width);
     let col = ((i/4) % imgCanvas.width);
-    if (row < imgCanvas.height - 1 && col < imgCanvas.width - 1){
-        let rRightIndex = rIndex + 4; 
+    const p = i / 4;
+
+    // Right n-link: exists for every pixel that is not in the last column.
+    if (col < imgCanvas.width - 1){
+        let rRightIndex = rIndex + 4;
         let gRightIndex = gIndex + 4;
         let bRightIndex = bIndex + 4;
-        let rBottomIndex = rIndex + imgCanvas.width*4; 
-        let gBottomIndex = gIndex + imgCanvas.width*4;
-        let bBottomIndex = bIndex + imgCanvas.width*4;
+
         let rRightDiff = Math.pow((originalImg.data[rIndex] - originalImg.data[rRightIndex]), 2);
         let gRightDiff = Math.pow((originalImg.data[gIndex] - originalImg.data[gRightIndex]), 2);
         let bRightDiff = Math.pow((originalImg.data[bIndex] - originalImg.data[bRightIndex]), 2);
+
+        let rightSum = rRightDiff + gRightDiff + bRightDiff;
+        let weightRight = 50*Math.exp(-1*rightSum /  (2 * Math.pow(CONSTANTS.SIGMA, 2)));
+
+        graph.addEdge(new FlowEdge(p, rRightIndex / 4, weightRight));
+        graph.addEdge(new FlowEdge(rRightIndex / 4, p, weightRight));
+    }
+
+    // Bottom n-link: exists for every pixel that is not in the last row.
+    if (row < imgCanvas.height - 1){
+        let rBottomIndex = rIndex + imgCanvas.width*4;
+        let gBottomIndex = gIndex + imgCanvas.width*4;
+        let bBottomIndex = bIndex + imgCanvas.width*4;
+
         let rBottomDiff = Math.pow((originalImg.data[rIndex] - originalImg.data[rBottomIndex]), 2);
         let gBottomDiff = Math.pow((originalImg.data[gIndex] - originalImg.data[gBottomIndex]), 2);
         let bBottomDiff = Math.pow((originalImg.data[bIndex] - originalImg.data[bBottomIndex]), 2);
-        
-        let rightSum = rRightDiff + gRightDiff + bRightDiff;
+
         let bottomSum = rBottomDiff + gBottomDiff + bBottomDiff;
-        
-        //#weightRight = 1 / (1 + np.sum(np.power(image[i, j] - image[i, j+1], 2)))
-        //#weightBottom = 1 / (1 + np.sum(np.power(image[i, j] - image[i+1, j], 2)))
-        //#if i % 10 == 0:
-        //weightRight = 50*exp(-1*np.sum(np.power(image[i, j] - image[i, j+1], 2)) /  (2 * pow(SIGMA, 2)))
-        //weightBottom = 50*exp(-1*np.sum(np.power(image[i, j] - image[i + 1, j], 2)) /  (2 * pow(SIGMA, 2)))
-        
-        let weightRight = 50*Math.exp(-1*rightSum /  (2 * Math.pow(CONSTANTS.SIGMA, 2)));
         let weightBottom = 50*Math.exp(-1*bottomSum /  (2 * Math.pow(CONSTANTS.SIGMA, 2)));
-        
-        //graph.add_edge(str(i*cols + j), str(i*cols + j + 1), capacity=weightRight)
-        //graph.add_edge(str(i*cols + j + 1), str(i*cols + j), capacity=weightRight)
-        //graph.add_edge(str(i*cols + j), str((i+1)*cols + j), capacity=weightBottom)
-        //graph.add_edge(str((i+1)*cols + j), str(i*cols + j), capacity=weightBottom)
-        
-        
-        graph.addEdge(new FlowEdge(rIndex / 4, rRightIndex / 4, weightRight));
-        graph.addEdge(new FlowEdge(rRightIndex / 4, rIndex / 4, weightRight));
-        graph.addEdge(new FlowEdge(rIndex / 4, rBottomIndex / 4, weightBottom));
-        graph.addEdge(new FlowEdge(rBottomIndex / 4, rIndex / 4, weightBottom));
+
+        graph.addEdge(new FlowEdge(p, rBottomIndex / 4, weightBottom));
+        graph.addEdge(new FlowEdge(rBottomIndex / 4, p, weightBottom));
     }
     
 
@@ -632,3 +749,46 @@ window.addEventListener("load", (event) => {
     */
   initApp();
 });
+
+
+
+
+
+
+
+
+ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
