@@ -15,7 +15,9 @@ const CONFIG = {
 const CONSTANTS = {
   RIGHT_CLICK: 2,
   SEGMENT_URL: "http://127.0.0.1:5000//api/classify-img",
-  LINE_WIDTH: 2,
+  DEFAULT_BRUSH_SIZE: 2,
+  MIN_BRUSH_SIZE: 1,
+  MAX_BRUSH_SIZE: 30,
   SIGMA: 30
 };
 
@@ -37,7 +39,10 @@ let imgImportBtn, // HTMLElement for the reading image button
   activeSeedColor, // Variable for the active seed color(Foreground green, Background red)
   drawFlag, // Variable for activating/disabling drawing mode
   ctx, // Variable containing the context of canvas
-  dicomViewer;
+  dicomViewer, // HTMLElement for the dicom viewer
+  brushSizeInput, // HTMLElement for the brush size slider
+  brushSizeOutput, // HTMLElement showing the current brush size
+  brushSize; // Current stroke width in pixels
   
 
 
@@ -175,10 +180,20 @@ const initApp = () => {
   foregroundSeedRadio = document.getElementById("fg-seed");
   backgroundSeedRadio = document.getElementById("bg-seed");
   dicomViewer = document.getElementById("dicom-viewer");
+  brushSizeInput = document.getElementById("brush-size");
+  brushSizeOutput = document.getElementById("brush-size-value");
 
   ctx = imgCanvas.getContext("2d");
   activeSeedColor = EColor.NONE;
   drawFlag = false;
+  brushSize = CONSTANTS.DEFAULT_BRUSH_SIZE;
+  if(brushSizeInput){
+    brushSizeInput.min = CONSTANTS.MIN_BRUSH_SIZE;
+    brushSizeInput.max = CONSTANTS.MAX_BRUSH_SIZE;
+    brushSizeInput.value = brushSize;
+    brushSizeInput.addEventListener("input", onBrushSizeChange);
+    onBrushSizeChange();
+  }
 
   imgImportBtn.addEventListener("change", onImportImgChange);
   //imgImportBtn.addEventListener("change", onImportImgChangeDicom);
@@ -221,7 +236,7 @@ const onMouseDown = (event) => {
   drawFlag = true;
   currPos = getMousePos(imgCanvas, event.clientX, event.clientY);
   prevPos = currPos;
-  draw(prevPos, currPos, CONSTANTS.LINE_WIDTH, activeSeedColor);
+  draw(prevPos, currPos, brushSize, activeSeedColor);
 };
 
 /**
@@ -235,9 +250,21 @@ const onMouseMove = (event) => {
   if (drawFlag) {
     prevPos = currPos;
     currPos = getMousePos(imgCanvas, event.clientX, event.clientY);
-    draw(prevPos, currPos, CONSTANTS.LINE_WIDTH, activeSeedColor);
+    draw(prevPos, currPos, brushSize, activeSeedColor);
   }
 };
+
+/**
+ * Callback for the brush size slider.
+ * Updates the stroke width used by draw() and mirrors it in the readout.
+ */
+const onBrushSizeChange = () => {
+  brushSize = Number(brushSizeInput.value) || CONSTANTS.DEFAULT_BRUSH_SIZE;
+  if(brushSizeOutput){
+    brushSizeOutput.textContent = brushSize + " px";
+  }
+};
+
 
 /**
  * Callback for the foreground seed radio button

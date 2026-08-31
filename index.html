@@ -19,6 +19,10 @@
                       letter-spacing: .04em; color: #6c757d; margin-bottom: .25rem; }
       .canvas-panel canvas { display: block; border: 1px solid #dee2e6; border-radius: .25rem; }
       .btn-segment-img[disabled] { opacity: .65; cursor: progress; }
+      .graph-cuts-params_brush { display: flex; align-items: center; gap: .75rem; }
+      .brush-size-slider { flex: 1; }
+      .brush-size-value { min-width: 3.5rem; font-variant-numeric: tabular-nums;
+                          font-size: .85rem; color: #6c757d; }
     </style>
   </head>
   <body>
@@ -96,6 +100,14 @@
                       Background
                     </label>
                   </div>
+                </div>
+
+
+                <h4 class="graph-cuts-params_title">Brush size</h4>
+                <div class="form-group graph-cuts-params_brush">
+                  <input type="range" class="brush-size-slider" id="brush-size"
+                         min="1" max="30" step="1" value="2" aria-label="Brush size">
+                  <output class="brush-size-value" id="brush-size-value" for="brush-size">2 px</output>
                 </div>
 
 
