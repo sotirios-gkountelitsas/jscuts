@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>UTA - Home Page</title>
+    <link
+      rel="stylesheet"
+      href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css"
+      integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="css/all.css" />
+    <link rel="stylesheet" href="css/main.css" />
+  </head>
+  <body>
+    <header class="main-header">
+      <img src="static/images/iav-logo.svg" alt="" class="logo-img" />
+
+      <div class="file-menu">
+        <h2 class="file-name">Golem cuts</h2>
+        <ul class="file-actions">
+            <li class="file-action">
+                <button class="load-button btn action-btn" data-toggle="modal" data-target="#load-project-modal">
+                <i class="fas fa-file-download"></i>
+                </button>
+            </li>
+            <li class="file-action">
+                <button class="save-button btn action-btn" data-toggle="modal" data-target="#save-project-modal" >
+                <i class="fas fa-save"></i>
+                </button>
+            </li>
+        </ul>
+      </div><!-- END FILE ACTIONS -->
+      <div class="menu-actions-login-container">
+
+            <button class="analyze-btn btn">
+              Analyze
+            </button>
+          </li>
+        
+        <!-- END MENU ACTIONS -->
+        <div class="dropdown user-info-dropdown">
+          <button
+            class="btn user-info-btn dropdown-toggle"
+            type="button"
+            id="dropdownMenuButton"
+            data-toggle="dropdown"
+            aria-haspopup="true"
+            aria-expanded="false"
+          >
+            <i class="fas fa-user"></i> 
+            Golem user
+          </button>
+          <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
+            <a class="dropdown-item" href="#">Edit Profile</a>
+            <div class="dropdown-divider"></div>
+            <a class="dropdown-item" href="#">Log out</a>
+          </div>
+        </div>
+      </div>
+      <!-- END MENU ACTIONS LOGIN CONTAINER -->
+    </header>
+
+    <div class="page">
+      <h2 class="page-title"></h2>
+
+
+      <div class="container">
+        <div class="row">
+          <div class="col-md-6">
+            <div class="widget">
+              <div class="widget-content">
+                <div class="img-video-drop-area">
+                  
+                  <div id="dicom-viewer">
+                    <canvas class="cornerstone-canvas" id="img-canvas" height="500"></canvas></div>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-12">
+                <input class="import-img-btn" id="import-img-btn" type=file name=file />
+              </div>
+            </div>
+            <canvas id="fg-seeds-canvas" ></canvas>
+            <canvas id="bg-seeds-canvas" ></canvas>
+            <canvas id="result-canvas"></canvas>
+          </div>
+
+          <div class="widget col-md-5 offset-md-1">
+            <h3 class="widget-title">Golem cuts parameters</h3>
+            <div class="widget-content">
+
+
+                <h4 class="graph-cuts-params_title graph-cuts-params_seeds-title">Region Model</h4>
+                <div class="form-group graph-cuts-params_region-model"></div>
+                  <input class="form-control" type="text" placeholder="Histogram" aria-label="Histogram" readonly>
+                </div>
+
+                <h4 class="graph-cuts-params_title graph-cuts-params_seeds-title">Seeds</h4>
+                <div class="form-group graph-cuts-params_seeds">
+                  <div class="form-check form-check-inline">
+                    <input class="form-check-input graph-cuts-params_seeds-radio graph-cuts-params_seeds-radio-foreground" 
+                    type="radio" name="segmentation-seed" id="fg-seed" value="fg-seed">
+                    <label class="form-check-label" for="fg-seed">
+                      Foreground
+                    </label>
+                  </div>
+                  <div class="form-check form-check-inline">
+                    <input class="form-check-input graph-cuts-params_seeds-radio graph-cuts-params_seeds-radio-background" 
+                    type="radio" name="segmentation-seed" id="bg-seed" value="bg-seed" checked>
+                    <label class="form-check-label" for="bg-seed">
+                      Background
+                    </label>
+                  </div>
+                </div>
+
+
+                <div class="graph-cuts-params_buttons-container">
+                  <button id="btn-segment-img" class="btn btn-segment-img">Segmentation</button>
+                  <button id="btn-reset-img" class="btn btn-reset-img">Reset Image</button>
+                </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!--<div class="container-fluid text-center main-footer-container">
+        <footer class="main-footer">
+          <p>
+            Developed by gkoudel.
+          </p>
+          <p>
+            All rights reserved.
+          </p>
+        </footer>
+      </div> -->
+      
+
+
+      <div class="modal fade" id="load-project-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title" id="exampleModalLabel">Load project</h5>
+              <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                <span aria-hidden="true">&times;</span>
+              </button>
+            </div>
+            <div class="modal-body">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th scope="col">Id</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Description</th>
+                    <th scope="col">Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">1</th>
+                    <td>Project1</td>
+                    <td>This is description 1</td>
+                    <td>19/12/2020</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">2</th>
+                    <td>Project2</td>
+                    <td>This is description 2</td>
+                    <td>15/03/2019</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">3</th>
+                    <td>Project3</td>
+                    <td>This is description 3</td>
+                    <td>17/08/2020</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary " data-dismiss="modal">Close</button>
+              <button type="button" class="btn  btn-load-project">Load</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <div class="modal fade" id="save-project-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title" id="exampleModalLabel">Save project</h5>
+              <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                <span aria-hidden="true">&times;</span>
+              </button>
+            </div>
+            <div class="modal-body">
+              <form>
+                <div class="form-group">
+                  <label for="exampleInputEmail1">Name</label>
+                  <input type="text" class="form-control" id="project-name" aria-describedby="emailHelp" placeholder="Enter name">
+                </div>
+                <div class="form-group">
+                  <label for="exampleFormControlTextarea1">Project description</label>
+                  <textarea class="form-control" id="exampleFormControlTextarea1" rows="3"></textarea>
+                </div>
+                <div class="submit-container">
+                  <button type="submit" class="btn  btn-save-project">Save</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+    </div>
+    <script src="https://unpkg.com/cornerstone-core"></script>
+    <script src="https://unpkg.com/dicom-parser@latest/dist/dicomParser.min.js"></script>
+    <script src="https://unpkg.com/cornerstone-wado-image-loader/dist/cornerstoneWADOImageLoader.min.js"></script>
+    
+    <script type="module" src="js/ImgReader.js"></script>
+    <script type="module" src="js/Enums/EColors.js"></script>
+    <script type="module" src="js/app.js"></script>
+    <!-- <script type="module" src="js/app-push-relabel.js"></script> -->
+    <!-- <script src="static/js/scripts.js"></script> -->
+    <script
+      src="https://code.jquery.com/jquery-3.5.1.slim.min.js"
+      integrity="sha384-DfXdz2htPH0lsSSs5nCTpuj/zy4C+OGpamoFVy38MVBnE+IbbVYUew+OrCXaRkfj"
+      crossorigin="anonymous"
+    ></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/popper.js@1.16.0/dist/umd/popper.min.js"
+      integrity="sha384-Q6E9RHvbIyZFJoft+2mJbHaEWldlvI9IOYy5n3zV9zzTtmI3UksdQRVvoxMfooAo"
+      crossorigin="anonymous"
+    ></script>
+    <script
+      src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"
+      integrity="sha384-OgVRvuATP1z7JjHLkuOU7Xw704+h835Lr+6QL9UvYjZE3Ipu6Tp75j7Bh/kR0JKI"
+      crossorigin="anonymous"
+    ></script>
+    <script type="module" src="js/FlowEdge.js"></script>
+    <script type="module" src="js/BFS.js"></script>
+    <script type="module" src="js/Dinic.js"></script>
+    <script type="module" src="js/Graph.js"></script>
+    <!-- <script type="module" src="js/Graph-Test.js"></script> -->
+    
+  </body>
+</html>
