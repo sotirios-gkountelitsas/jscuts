@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title>UTA - Home Page</title>
+    <title>JS Cuts - Interactive Graph Cuts Segmentation</title>
     <link
       rel="stylesheet"
       href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css"
@@ -10,54 +10,22 @@
     />
     <link rel="stylesheet" href="css/all.css" />
     <link rel="stylesheet" href="css/main.css" />
+    <style>
+      /* Layout for the three output canvases. Scoped to new class names so
+         it cannot collide with main.css. */
+      .canvas-outputs { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; }
+      .canvas-panel { margin: 0; }
+      .canvas-title { font-size: .8rem; font-weight: 600; text-transform: uppercase;
+                      letter-spacing: .04em; color: #6c757d; margin-bottom: .25rem; }
+      .canvas-panel canvas { display: block; border: 1px solid #dee2e6; border-radius: .25rem; }
+      .btn-segment-img[disabled] { opacity: .65; cursor: progress; }
+    </style>
   </head>
   <body>
     <header class="main-header">
-      <img src="static/images/iav-logo.svg" alt="" class="logo-img" />
-
       <div class="file-menu">
-        <h2 class="file-name">Golem cuts</h2>
-        <ul class="file-actions">
-            <li class="file-action">
-                <button class="load-button btn action-btn" data-toggle="modal" data-target="#load-project-modal">
-                <i class="fas fa-file-download"></i>
-                </button>
-            </li>
-            <li class="file-action">
-                <button class="save-button btn action-btn" data-toggle="modal" data-target="#save-project-modal" >
-                <i class="fas fa-save"></i>
-                </button>
-            </li>
-        </ul>
-      </div><!-- END FILE ACTIONS -->
-      <div class="menu-actions-login-container">
-
-            <button class="analyze-btn btn">
-              Analyze
-            </button>
-          </li>
-        
-        <!-- END MENU ACTIONS -->
-        <div class="dropdown user-info-dropdown">
-          <button
-            class="btn user-info-btn dropdown-toggle"
-            type="button"
-            id="dropdownMenuButton"
-            data-toggle="dropdown"
-            aria-haspopup="true"
-            aria-expanded="false"
-          >
-            <i class="fas fa-user"></i> 
-            Golem user
-          </button>
-          <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
-            <a class="dropdown-item" href="#">Edit Profile</a>
-            <div class="dropdown-divider"></div>
-            <a class="dropdown-item" href="#">Log out</a>
-          </div>
-        </div>
+        <h2 class="file-name">JS Cuts</h2>
       </div>
-      <!-- END MENU ACTIONS LOGIN CONTAINER -->
     </header>
 
     <div class="page">
@@ -81,19 +49,35 @@
                 <input class="import-img-btn" id="import-img-btn" type=file name=file />
               </div>
             </div>
-            <canvas id="fg-seeds-canvas" ></canvas>
-            <canvas id="bg-seeds-canvas" ></canvas>
-            <canvas id="result-canvas"></canvas>
+            <div class="canvas-outputs">
+              <figure class="canvas-panel">
+                <figcaption class="canvas-title">Foreground seeds</figcaption>
+                <canvas id="fg-seeds-canvas"></canvas>
+              </figure>
+              <figure class="canvas-panel">
+                <figcaption class="canvas-title">Background seeds</figcaption>
+                <canvas id="bg-seeds-canvas"></canvas>
+              </figure>
+              <figure class="canvas-panel">
+                <figcaption class="canvas-title">Segmentation result</figcaption>
+                <canvas id="result-canvas"></canvas>
+              </figure>
+            </div>
           </div>
 
           <div class="widget col-md-5 offset-md-1">
-            <h3 class="widget-title">Golem cuts parameters</h3>
+            <h3 class="widget-title">Parameters</h3>
             <div class="widget-content">
 
 
-                <h4 class="graph-cuts-params_title graph-cuts-params_seeds-title">Region Model</h4>
-                <div class="form-group graph-cuts-params_region-model"></div>
-                  <input class="form-control" type="text" placeholder="Histogram" aria-label="Histogram" readonly>
+                <h4 class="graph-cuts-params_title">Region Model</h4>
+                <div class="form-group graph-cuts-params_region-model">
+                  <input class="form-control" type="text" value="Histogram" aria-label="Region model" readonly>
+                </div>
+
+                <h4 class="graph-cuts-params_title">Max-flow algorithm</h4>
+                <div class="form-group graph-cuts-params_algorithm">
+                  <input class="form-control" id="algorithm-name" type="text" value="Dinic" aria-label="Max-flow algorithm" readonly>
                 </div>
 
                 <h4 class="graph-cuts-params_title graph-cuts-params_seeds-title">Seeds</h4>
@@ -137,83 +121,6 @@
       
 
 
-      <div class="modal fade" id="load-project-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-        <div class="modal-dialog" role="document">
-          <div class="modal-content">
-            <div class="modal-header">
-              <h5 class="modal-title" id="exampleModalLabel">Load project</h5>
-              <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-              </button>
-            </div>
-            <div class="modal-body">
-              <table class="table">
-                <thead>
-                  <tr>
-                    <th scope="col">Id</th>
-                    <th scope="col">Name</th>
-                    <th scope="col">Description</th>
-                    <th scope="col">Date</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <th scope="row">1</th>
-                    <td>Project1</td>
-                    <td>This is description 1</td>
-                    <td>19/12/2020</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">2</th>
-                    <td>Project2</td>
-                    <td>This is description 2</td>
-                    <td>15/03/2019</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">3</th>
-                    <td>Project3</td>
-                    <td>This is description 3</td>
-                    <td>17/08/2020</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <div class="modal-footer">
-              <button type="button" class="btn btn-secondary " data-dismiss="modal">Close</button>
-              <button type="button" class="btn  btn-load-project">Load</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-
-      <div class="modal fade" id="save-project-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-        <div class="modal-dialog" role="document">
-          <div class="modal-content">
-            <div class="modal-header">
-              <h5 class="modal-title" id="exampleModalLabel">Save project</h5>
-              <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-              </button>
-            </div>
-            <div class="modal-body">
-              <form>
-                <div class="form-group">
-                  <label for="exampleInputEmail1">Name</label>
-                  <input type="text" class="form-control" id="project-name" aria-describedby="emailHelp" placeholder="Enter name">
-                </div>
-                <div class="form-group">
-                  <label for="exampleFormControlTextarea1">Project description</label>
-                  <textarea class="form-control" id="exampleFormControlTextarea1" rows="3"></textarea>
-                </div>
-                <div class="submit-container">
-                  <button type="submit" class="btn  btn-save-project">Save</button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      </div>
 
 
     </div>

@@ -266,11 +266,11 @@ const onBackgroundSeedChosen = (event) => {
 };
 
 /**
- * Callback for the segment image button.
- * It sends the image data along with the seeds to the backend
- * @param {*} event
+ * Builds the graph from the current image and seeds, runs the max-flow
+ * solver and paints the seed masks and the resulting cut.
+ * Synchronous and long-running: call it from onSegmentImg, not directly.
  */
-const onSegmentImg = (event) => {
+const runSegmentation = () => {
   const imgData = ctx.getImageData(0, 0, imgCanvas.width, imgCanvas.height);
   computeSeeds(imgData, fgSeeds, bgSeeds);
   let tmpCanvas = document.createElement('canvas');
@@ -514,6 +514,35 @@ const onSegmentImg = (event) => {
         
     });
     */
+};
+
+/**
+ * Callback for the segment image button.
+ * Disables the button and shows a busy label, then yields twice so the
+ * browser actually paints that state before runSegmentation() blocks the
+ * main thread. The page is still frozen during the solve -- moving the
+ * computation to a Web Worker is the real fix.
+ * @param {object} event
+ */
+const onSegmentImg = (event) => {
+  if(!originalImg){
+    return;
+  }
+
+  const previousLabel = segmentImgBtn.textContent;
+  segmentImgBtn.disabled = true;
+  segmentImgBtn.textContent = "Computing\u2026";
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      try {
+        runSegmentation();
+      } finally {
+        segmentImgBtn.disabled = false;
+        segmentImgBtn.textContent = previousLabel;
+      }
+    });
+  });
 };
 
 
