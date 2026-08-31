@@ -403,7 +403,7 @@ const onSegmentImg = (event) => {
     graph.addEdge(new FlowEdge(S, Math.floor(i/4), tWeightForeground));
     graph.addEdge(new FlowEdge(Math.floor(i/4), T, tWeightBackground));
     let row = Math.floor( (i/4) / imgCanvas.width);
-    let col = ((i/4) % imgCanvas.height);
+    let col = ((i/4) % imgCanvas.width);
     if (row < imgCanvas.height - 1 && col < imgCanvas.width - 1){
         let rRightIndex = rIndex + 4; 
         let gRightIndex = gIndex + 4;
@@ -632,11 +632,3 @@ window.addEventListener("load", (event) => {
     */
   initApp();
 });
-
-
-
-
-
-
-
-
